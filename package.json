@@ -1,0 +1,20 @@
+{
+  "name": "wa-print-bot-sd-alirsyad02",
+  "version": "1.0.0",
+  "description": "Otomatisasi Manajemen Antrean Cetak Multi-Printer Berbasis NLP dan WhatsApp Gateway",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test:blackbox": "node tests/blackbox.test.js",
+    "test:load": "node tests/load.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "dotenv": "^16.4.7",
+    "node-cron": "^3.0.3",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0",
+    "sql.js": "^1.12.0",
+    "uuid": "^11.1.0"
+  }
+}

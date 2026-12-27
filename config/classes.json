@@ -1,0 +1,12 @@
+{
+  "levelName": "Level 2",
+  "defaultSingleClass": 30,
+  "classes": {
+    "2A": 29,
+    "2B": 28,
+    "2C": 30,
+    "2D": 30,
+    "2E": 29,
+    "2F": 30
+  }
+}
