@@ -8,7 +8,7 @@ const PrinterRouter = require('../src/services/PrinterRouter');
 const DocumentProcessor = require('../src/services/DocumentProcessor');
 const PrintRequest = require('../src/models/PrintRequest');
 
-// Helper membuat file PDF dummy (2 halaman A4) lewat Python untuk bahan tes
+// Helper membuat file PDF dummy (2 halaman A4) lewat Python untuk bahan uji
 function createSamplePdf(filePath) {
   const pyCode = `
 import fitz, sys
@@ -22,7 +22,7 @@ doc.save(sys.argv[1])
   execFileSync(process.env.PYTHON_CMD || 'python', ['-c', pyCode, filePath]);
 }
 
-async function runBlackBoxTests() {
+async function runWhiteBoxTests() {
   const nlp = new NLPService();
   const router = new PrinterRouter();
   const docProc = new DocumentProcessor();
@@ -32,8 +32,9 @@ async function runBlackBoxTests() {
 
   const testCases = [
     {
-      id: 'BB-01',
-      name: 'Jumlah salinan eksplisit',
+      id: 'WB-01',
+      modul: 'NLPService.extractCopies()',
+      jalur: 'Path 1: Pola angka eksplisit (10 salinan)',
       run: async () => {
         const res = nlp.parseInstruction('Print LKPD ini 10 salinan hari ini');
         return {
@@ -43,8 +44,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-02',
-      name: 'Jumlah salinan kelas spesifik (2B = 28) & segera (P5)',
+      id: 'WB-02',
+      modul: 'NLPService.extractCopies()',
+      jalur: 'Path 2: Kelas spesifik (2B=28) + segera (P5)',
       run: async () => {
         const res = nlp.parseInstruction('Tolong print untuk kelas 2B segera');
         return {
@@ -54,8 +56,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-03',
-      name: 'Jumlah salinan seluruh level (sejumlah siswa = 176)',
+      id: 'WB-03',
+      modul: 'NLPService.extractCopies()',
+      jalur: 'Path 3: Seluruh siswa level 2 (176)',
       run: async () => {
         const res = nlp.parseInstruction('Gandakan sejumlah siswa untuk hari ini');
         return {
@@ -65,8 +68,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-04',
-      name: 'Satu kelas tanpa nama ("kelasku aja" = 30)',
+      id: 'WB-04',
+      modul: 'NLPService.extractCopies()',
+      jalur: 'Path 4: Default satu kelas (30)',
       run: async () => {
         const res = nlp.parseInstruction('Print kelasku aja ya pak');
         return {
@@ -76,19 +80,21 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-05',
-      name: 'Jumlah belum jelas -> memicu klarifikasi FSA',
+      id: 'WB-05',
+      modul: 'NLPService.extractCopies()',
+      jalur: 'Path 5: Return null (picu klarifikasi FSA)',
       run: async () => {
         const res = nlp.parseInstruction('Tolong print file ini ya');
         return {
           pass: res.copies === null,
-          actual: `copies=${res.copies} (trigger FSA clarification)`
+          actual: `copies=${res.copies} (trigger FSA)`
         };
       }
     },
     {
-      id: 'BB-06',
-      name: 'Prioritas tenggat "besok" -> Active Queue (P3)',
+      id: 'WB-06',
+      modul: 'NLPService.extractUrgencyAndSchedule()',
+      jalur: 'Branch tenggat "besok" -> ACTIVE (P3)',
       run: async () => {
         const res = nlp.parseInstruction('Print kelas 2A untuk besok');
         return {
@@ -98,8 +104,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-07',
-      name: 'Dynamic Routing default -> Printer Monokrom',
+      id: 'WB-07',
+      modul: 'PrinterRouter.selectPrinter()',
+      jalur: 'Branch else -> Printer Monokrom',
       run: async () => {
         const res = nlp.parseInstruction('Print kelas 2C 10 salinan');
         const route = router.selectPrinter(res.colorMode);
@@ -110,8 +117,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-08',
-      name: 'Dynamic Routing parameter "warna" -> Printer Warna',
+      id: 'WB-08',
+      modul: 'PrinterRouter.selectPrinter()',
+      jalur: 'Branch if color -> Printer Warna + A4',
       run: async () => {
         const res = nlp.parseInstruction('Print 5 salinan warna kertas A4');
         const route = router.selectPrinter(res.colorMode);
@@ -122,10 +130,18 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-09',
-      name: 'Pra-pemrosesan PDF Scale-to-Fit F4 (default)',
+      id: 'WB-09',
+      modul: 'DocumentProcessor.processDocuments()',
+      jalur: 'Branch layout "normal" (Scale-to-Fit F4)',
       run: async () => {
-        const req = new PrintRequest({ id: 'TESTF4', senderJid: 'test', files: [samplePdf], copies: 1, paperSize: 'F4', layoutMode: 'normal' });
+        const req = new PrintRequest({
+          id: 'TESTF4',
+          senderJid: 'test',
+          files: [samplePdf],
+          copies: 1,
+          paperSize: 'F4',
+          layoutMode: 'normal'
+        });
         const out = await docProc.processDocuments(req);
         return {
           pass: out.success && out.pageCount === 2 && out.paperSize === 'F4',
@@ -134,32 +150,49 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-10',
-      name: 'Pra-pemrosesan Manipulasi Matriks 2-in-1 (2 hal -> 1 lembar)',
+      id: 'WB-10',
+      modul: 'DocumentProcessor.processDocuments()',
+      jalur: 'Branch layout "2-in-1" (2 hal -> 1 lbr)',
       run: async () => {
-        const req = new PrintRequest({ id: 'TEST2IN1', senderJid: 'test', files: [samplePdf], copies: 1, paperSize: 'F4', layoutMode: '2-in-1' });
+        const req = new PrintRequest({
+          id: 'TEST2IN1',
+          senderJid: 'test',
+          files: [samplePdf],
+          copies: 1,
+          paperSize: 'F4',
+          layoutMode: '2-in-1'
+        });
         const out = await docProc.processDocuments(req);
         return {
           pass: out.success && out.pageCount === 1,
-          actual: `2 halaman -> ${out.pageCount} lembar`
+          actual: `2 hal -> ${out.pageCount} lbr`
         };
       }
     },
     {
-      id: 'BB-11',
-      name: 'Pra-pemrosesan Manipulasi Matriks Split (2 hal -> 4 hal)',
+      id: 'WB-11',
+      modul: 'DocumentProcessor.processDocuments()',
+      jalur: 'Branch layout "split" (2 hal -> 4 hal)',
       run: async () => {
-        const req = new PrintRequest({ id: 'TESTSPLIT', senderJid: 'test', files: [samplePdf], copies: 1, paperSize: 'F4', layoutMode: 'split' });
+        const req = new PrintRequest({
+          id: 'TESTSPLIT',
+          senderJid: 'test',
+          files: [samplePdf],
+          copies: 1,
+          paperSize: 'F4',
+          layoutMode: 'split'
+        });
         const out = await docProc.processDocuments(req);
         return {
           pass: out.success && out.pageCount === 4,
-          actual: `2 halaman -> ${out.pageCount} halaman`
+          actual: `2 hal -> ${out.pageCount} hal`
         };
       }
     },
     {
-      id: 'BB-12',
-      name: 'Prioritas jam spesifik (09:30 < 10:00 < besok)',
+      id: 'WB-12',
+      modul: 'NLPService.extractClockTime()',
+      jalur: 'Branch jam spesifik (09:30 < 10:00 < besok)',
       run: async () => {
         const fakeNow = new Date('2026-12-28T07:30:00');
         const r10 = nlp.parseInstruction('Print kelas 2C jam 10', fakeNow);
@@ -179,8 +212,9 @@ async function runBlackBoxTests() {
       }
     },
     {
-      id: 'BB-13',
-      name: 'Pemecahan instruksi multi-varian (warna & monokrom)',
+      id: 'WB-13',
+      modul: 'NLPService.extractVariantJobs()',
+      jalur: 'Branch multi-varian (warna & monokrom)',
       run: async () => {
         const res = nlp.parseInstruction('1x warna dan untuk 2C hitam putih');
         const vj = res.variantJobs || [];
@@ -198,7 +232,7 @@ async function runBlackBoxTests() {
     }
   ];
 
-  console.log('\n================ HASIL BLACK BOX TESTING ================');
+  console.log('\n================ HASIL WHITE BOX TESTING (BASIS PATH & BRANCH) ================');
   let passed = 0;
   const rows = [];
 
@@ -208,14 +242,16 @@ async function runBlackBoxTests() {
       if (result.pass) passed++;
       rows.push({
         Kode: tc.id,
-        Skenario: tc.name,
+        'Modul / Fungsi': tc.modul,
+        'Jalur Logika Diuji': tc.jalur,
         Hasil: result.actual,
         Status: result.pass ? 'SESUAI (PASS)' : 'TIDAK SESUAI (FAIL)'
       });
     } catch (err) {
       rows.push({
         Kode: tc.id,
-        Skenario: tc.name,
+        'Modul / Fungsi': tc.modul,
+        'Jalur Logika Diuji': tc.jalur,
         Hasil: err.message,
         Status: 'ERROR'
       });
@@ -224,7 +260,7 @@ async function runBlackBoxTests() {
 
   console.table(rows);
   const pct = ((passed / testCases.length) * 100).toFixed(2);
-  console.log(`Ringkasan: ${passed}/${testCases.length} skenario berhasil (${pct}%)\n`);
+  console.log(`Ringkasan Path Coverage: ${passed}/${testCases.length} jalur logika berhasil (${pct}%)\n`);
 }
 
-runBlackBoxTests();
+runWhiteBoxTests();

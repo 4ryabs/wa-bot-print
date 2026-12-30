@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test:blackbox": "node tests/blackbox.test.js",
+    "test:whitebox": "node tests/whitebox.test.js",
     "test:load": "node tests/load.test.js"
   },
   "dependencies": {
